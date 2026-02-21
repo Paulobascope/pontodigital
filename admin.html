@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Ponto Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family:'Inter',system-ui,sans-serif; background:hsl(220,25%,97%); color:hsl(220,30%,10%); margin:0; }
+    .sidebar { background:linear-gradient(175deg,hsl(220,40%,12%),hsl(220,40%,16%)); width:260px; min-height:100vh; position:fixed; left:0; top:0; z-index:100; display:flex; flex-direction:column; transition:transform .3s; }
+    .sidebar-logo { display:flex; align-items:center; gap:12px; padding:28px 24px 20px; border-bottom:1px solid hsl(220,35%,20%); }
+    .sidebar-logo-icon { width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%)); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+    .sidebar-nav { padding:16px 12px; flex:1; }
+    .nav-item { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; font-size:14px; font-weight:500; color:hsl(215,20%,70%); cursor:pointer; transition:all .2s; text-decoration:none; margin-bottom:4px; border:none; background:transparent; width:100%; text-align:left; }
+    .nav-item:hover { background:hsl(220,35%,20%); color:hsl(215,20%,92%); }
+    .nav-item.active { background:hsl(220,35%,20%); color:hsl(215,20%,95%); }
+    .sidebar-footer { padding:16px 12px; border-top:1px solid hsl(220,35%,20%); }
+    .main { margin-left:260px; padding:32px; min-height:100vh; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+    .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px hsl(220,30%,10%,0.08),0 1px 2px hsl(220,30%,10%,0.05); border:1px solid hsl(215,20%,92%); }
+    .stat-card { background:#fff; border-radius:14px; padding:22px; border:1px solid hsl(215,20%,92%); box-shadow:0 1px 3px hsl(220,30%,10%,0.06); display:flex; flex-direction:column; gap:8px; }
+    .stat-val { font-size:26px; font-weight:800; letter-spacing:-.03em; }
+    .stat-lbl { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:hsl(215,16%,52%); }
+    .stat-sub { font-size:12px; color:hsl(215,16%,60%); }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+    .badge-success { background:hsl(142,72%,42%,0.12); color:hsl(142,72%,34%); }
+    .badge-warning { background:hsl(38,92%,50%,0.12); color:hsl(38,70%,38%); }
+    .badge-danger { background:hsl(0,72%,52%,0.12); color:hsl(0,72%,42%); }
+    .badge-info { background:hsl(199,89%,48%,0.12); color:hsl(199,70%,38%); }
+    .badge-gray { background:hsl(0,0%,50%,0.12); color:hsl(0,0%,38%); }
+    .badge-purple { background:hsl(262,60%,55%,0.12); color:hsl(262,50%,45%); }
+    .toast { position:fixed; bottom:24px; right:24px; padding:14px 20px; border-radius:12px; font-size:14px; font-weight:500; color:#fff; z-index:9999; transform:translateY(80px); opacity:0; transition:all .35s ease; max-width:320px; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+    .toast.show { transform:translateY(0); opacity:1; }
+    .toast.success { background:hsl(142,72%,36%); }
+    .toast.error { background:hsl(0,72%,52%); }
+    .toast.warning { background:hsl(38,92%,50%); }
+    .toast.info { background:hsl(199,89%,48%); }
+    .btn { padding:9px 18px; border-radius:10px; border:none; font-weight:600; font-size:13px; cursor:pointer; transition:all .2s; }
+    .btn-primary { background:hsl(158,64%,40%); color:#fff; }
+    .btn-primary:hover { background:hsl(158,64%,34%); }
+    .btn-secondary { background:hsl(215,20%,94%); color:hsl(220,30%,20%); }
+    .btn-secondary:hover { background:hsl(215,20%,88%); }
+    .btn-danger { background:hsl(0,72%,52%); color:#fff; }
+    .btn-danger:hover { background:hsl(0,72%,44%); }
+    .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+    .input-field { width:100%; padding:10px 14px; border:1px solid hsl(215,20%,88%); border-radius:10px; font-size:14px; color:hsl(220,30%,10%); outline:none; transition:border-color .2s; box-sizing:border-box; background:#fff; }
+    .input-field:focus { border-color:hsl(158,64%,40%); box-shadow:0 0 0 3px hsl(158,64%,40%,0.12); }
+    label.field-lbl { display:block; font-size:12px; font-weight:600; color:hsl(220,30%,30%); margin-bottom:5px; }
+    .section { display:none; }
+    .section.active { display:block; }
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:99; }
+    .overlay.show { display:block; }
+    .modal { display:none; position:fixed; inset:0; z-index:200; align-items:center; justify-content:center; padding:16px; overflow-y:auto; }
+    .modal.open { display:flex; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.55); }
+    .modal-box { position:relative; background:#fff; border-radius:20px; padding:32px; max-width:520px; width:100%; box-shadow:0 24px 60px rgba(0,0,0,.2); z-index:1; margin:auto; }
+    @keyframes fadein { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+    .animate-in { animation:fadein .35s ease forwards; }
+    .mobile-nav-toggle { display:none; }
+    @media(max-width:768px) {
+      .sidebar { transform:translateX(-100%); }
+      .sidebar.open { transform:translateX(0); }
+      .main { margin-left:0; padding:16px; }
+      .mobile-nav-toggle { display:flex; }
+    }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { padding:11px 14px; text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:hsl(215,16%,52%); background:hsl(215,20%,97%); white-space:nowrap; }
+    td { padding:11px 14px; border-bottom:1px solid hsl(215,20%,95%); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:hsl(215,20%,98%); }
+    .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to{transform:rotate(360deg);} }
+  </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">⏱️</div>
+    <div>
+      <div style="font-size:15px;font-weight:800;color:hsl(215,20%,92%);letter-spacing:-.02em;">Ponto Digital</div>
+      <div style="font-size:11px;color:hsl(215,20%,55%);">Painel Administrativo</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active" onclick="showSection('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-item" onclick="showSection('funcionarios',this)">👥 Funcionários</button>
+    <button class="nav-item" onclick="showSection('registros',this)">📅 Registros</button>
+    <button class="nav-item" onclick="showSection('relatorios',this)">📄 Relatórios PDF</button>
+  </div>
+  <div class="sidebar-footer">
+    <div style="padding:10px 14px;display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;" id="adminAvatar">A</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:hsl(215,20%,85%);" id="adminName">Admin</div>
+        <div style="font-size:11px;color:hsl(215,20%,55%);">Administrador</div>
+      </div>
+    </div>
+    <button onclick="handleSignOut()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid hsl(220,35%,24%);background:transparent;color:hsl(215,20%,60%);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='hsl(220,35%,20%)';this.style.color='hsl(215,20%,85%)'" onmouseout="this.style.background='transparent';this.style.color='hsl(215,20%,60%)'">
+      🚪 Sair
+    </button>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button class="mobile-nav-toggle" onclick="openSidebar()" style="width:38px;height:38px;border-radius:10px;border:1px solid hsl(215,20%,88%);background:#fff;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">☰</button>
+      <div>
+        <div style="font-size:11px;color:hsl(215,16%,52%);font-weight:500;text-transform:uppercase;letter-spacing:.05em;" id="topbarDate">--</div>
+        <h1 style="font-size:20px;font-weight:800;margin:0;letter-spacing:-.02em;" id="topbarTitle">Dashboard</h1>
+      </div>
+    </div>
+    <div style="font-size:13px;color:hsl(215,16%,52%);font-weight:500;">Modo Admin</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="section-dashboard">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:16px;font-weight:700;">Visão Geral do Mês</div>
+      <input type="month" id="dashMonth" class="input-field" style="width:auto;" onchange="loadDashboard()" />
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:28px;" id="dashStats">
+      <div class="stat-card"><div class="stat-lbl">Carregando...</div></div>
+    </div>
+    <div class="card p-6">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px;">📊 Resumo por Funcionário</div>
+      <div id="dashTable" style="overflow-x:auto;"><div style="color:hsl(215,16%,52%);text-align:center;padding:30px;">Selecione um mês para carregar.</div></div>
+    </div>
+  </div>
+
+  <!-- FUNCIONÁRIOS -->
+  <div class="section" id="section-funcionarios">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:16px;font-weight:700;">Gestão de Funcionários</div>
+      <button class="btn btn-primary" onclick="openFuncModal()">+ Novo Funcionário</button>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table id="funcTable">
+        <thead><tr><th>Nome</th><th>Email</th><th>Carga Diária</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="funcBody"><tr><td colspan="5" style="text-align:center;padding:30px;color:hsl(215,16%,52%);">Carregando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REGISTROS -->
+  <div class="section" id="section-registros">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+      <div style="font-size:16px;font-weight:700;">Registros de Ponto</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <select id="regFuncSelect" class="input-field" style="width:auto;" onchange="loadRegistros()">
+          <option value="">Todos os funcionários</option>
+        </select>
+        <input type="month" id="regMonth" class="input-field" style="width:auto;" onchange="loadRegistros()" />
+        <button class="btn btn-primary" onclick="openAddPontoModal()">+ Adicionar Ponto</button>
+        <button class="btn btn-secondary" onclick="exportCSV()">📥 Exportar CSV</button>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Funcionário</th><th>Data</th><th>Entrada</th><th>S.Almoço</th><th>V.Almoço</th><th>Saída</th><th>Total</th><th>Tipo</th><th>Aprovado</th><th>Ações</th></tr></thead>
+        <tbody id="regBody"><tr><td colspan="10" style="text-align:center;padding:30px;color:hsl(215,16%,52%);">Carregando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RELATÓRIOS -->
+  <div class="section" id="section-relatorios">
+    <div class="card p-8 max-w-xl">
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px;">📄 Gerar Folha de Ponto em PDF</div>
+      <p style="font-size:13px;color:hsl(215,16%,52%);margin-bottom:24px;">Selecione o funcionário e o mês para gerar a folha oficial em PDF.</p>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <label class="field-lbl">Funcionário</label>
+          <select id="pdfFuncSelect" class="input-field">
+            <option value="">Selecione...</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-lbl">Mês / Ano</label>
+          <input type="month" id="pdfMonth" class="input-field" />
+        </div>
+        <button class="btn btn-primary" onclick="gerarPDF()" style="padding:13px;font-size:14px;">📥 Baixar Folha de Ponto</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal: Funcionário -->
+<div class="modal" id="funcModal">
+  <div class="modal-backdrop" onclick="closeFuncModal()"></div>
+  <div class="modal-box animate-in" style="max-width:580px;max-height:90vh;overflow-y:auto;">
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:20px;" id="funcModalTitle">Novo Funcionário</h3>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:hsl(215,16%,52%);">Dados Pessoais</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">Nome completo *</label>
+          <input id="fnome" class="input-field" placeholder="João Silva" />
+        </div>
+        <div>
+          <label class="field-lbl">Cargo</label>
+          <input id="fcargo" class="input-field" placeholder="Estoquista" />
+        </div>
+      </div>
+      <div>
+        <label class="field-lbl">Email *</label>
+        <input id="femail" type="email" class="input-field" placeholder="joao@empresa.com" />
+      </div>
+      <div id="fsenhaGroup">
+        <label class="field-lbl">Senha *</label>
+        <input id="fsenha" type="password" class="input-field" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">CPF</label>
+          <input id="fcpf" class="input-field" placeholder="000.000.000-00" />
+        </div>
+        <div>
+          <label class="field-lbl">CTPS</label>
+          <input id="fctps" class="input-field" placeholder="0559223-4201" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">Data de Admissão</label>
+          <input id="fadmissao" type="date" class="input-field" />
+        </div>
+        <div>
+          <label class="field-lbl">Horário</label>
+          <input id="fhorario" class="input-field" placeholder="0007" />
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">Carga Horária Diária (h)</label>
+          <input id="fcarga" type="number" class="input-field" value="8" min="1" max="24" />
+        </div>
+        <div>
+          <label class="field-lbl">Repouso</label>
+          <input id="frepouso" class="input-field" placeholder="DOM" value="DOM" />
+        </div>
+      </div>
+      <div>
+        <label class="field-lbl">Salário (R$, opcional)</label>
+        <input id="fsalario" type="number" class="input-field" placeholder="3000.00" />
+      </div>
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:hsl(215,16%,52%);margin-top:8px;">Dados da Empresa</div>
+      <div>
+        <label class="field-lbl">Nome da Empresa</label>
+        <input id="fempresaNome" class="input-field" placeholder="Empresa Ltda" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">CNPJ</label>
+          <input id="fempresaCnpj" class="input-field" placeholder="00.000.000/0000-00" />
+        </div>
+        <div>
+          <label class="field-lbl">CNAE</label>
+          <input id="fempresaCnae" class="input-field" placeholder="4692300" />
+        </div>
+      </div>
+      <div>
+        <label class="field-lbl">Endereço</label>
+        <input id="fempresaEndereco" class="input-field" placeholder="Rua, número" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-lbl">Bairro</label>
+          <input id="fempresaBairro" class="input-field" />
+        </div>
+        <div>
+          <label class="field-lbl">Cidade</label>
+          <input id="fempresaCidade" class="input-field" />
+        </div>
+        <div>
+          <label class="field-lbl">Estado</label>
+          <input id="fempresaEstado" class="input-field" placeholder="RO" />
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="fativo" checked style="width:16px;height:16px;accent-color:hsl(158,64%,40%);" />
+        <label for="fativo" style="font-size:14px;cursor:pointer;">Usuário ativo</label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button onclick="closeFuncModal()" class="btn btn-secondary" style="flex:1;">Cancelar</button>
+        <button onclick="salvarFuncionario()" class="btn btn-primary" style="flex:1;" id="funcSaveBtn">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Editar Registro -->
+<div class="modal" id="regModal">
+  <div class="modal-backdrop" onclick="closeRegModal()"></div>
+  <div class="modal-box animate-in">
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:20px;">Editar Registro</h3>
+    <input type="hidden" id="regEditId" />
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label class="field-lbl">Entrada</label><input id="rEntrada" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Saída Almoço</label><input id="rSaidaAlmoco" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Volta Almoço</label><input id="rVoltaAlmoco" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Saída Final</label><input id="rSaida" type="time" class="input-field" /></div>
+      </div>
+      <div>
+        <label class="field-lbl">Tipo</label>
+        <select id="rTipo" class="input-field">
+          <option value="normal">Normal</option>
+          <option value="trabalho_direto">Trabalho Direto</option>
+          <option value="falta">Falta</option>
+          <option value="atestado">Atestado</option>
+          <option value="folga">Folga</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="rAprovado" style="width:16px;height:16px;accent-color:hsl(158,64%,40%);" />
+        <label for="rAprovado" style="font-size:14px;cursor:pointer;">Aprovado</label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button onclick="closeRegModal()" class="btn btn-secondary" style="flex:1;">Cancelar</button>
+        <button onclick="salvarRegistro()" class="btn btn-primary" style="flex:1;">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Adicionar Ponto Manual -->
+<div class="modal" id="addPontoModal">
+  <div class="modal-backdrop" onclick="closeAddPontoModal()"></div>
+  <div class="modal-box animate-in">
+    <h3 style="font-size:18px;font-weight:800;margin-bottom:20px;">Adicionar Ponto Manual</h3>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <label class="field-lbl">Funcionário *</label>
+        <select id="apFuncSelect" class="input-field">
+          <option value="">Selecione...</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl">Data *</label>
+        <input id="apData" type="date" class="input-field" />
+      </div>
+      <div>
+        <label class="field-lbl">Tipo</label>
+        <select id="apTipo" class="input-field" onchange="toggleAddPontoFields()">
+          <option value="normal">Normal</option>
+          <option value="trabalho_direto">Trabalho Direto</option>
+          <option value="falta">Falta</option>
+          <option value="atestado">Atestado</option>
+          <option value="folga">Folga</option>
+        </select>
+      </div>
+      <div id="apHorariosGroup" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label class="field-lbl">Entrada</label><input id="apEntrada" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Saída Almoço</label><input id="apSaidaAlmoco" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Volta Almoço</label><input id="apVoltaAlmoco" type="time" class="input-field" /></div>
+        <div><label class="field-lbl">Saída Final</label><input id="apSaida" type="time" class="input-field" /></div>
+      </div>
+      <div>
+        <label class="field-lbl">Observação</label>
+        <input id="apObservacao" class="input-field" placeholder="Ex: Esqueceu de bater ponto" />
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button onclick="closeAddPontoModal()" class="btn btn-secondary" style="flex:1;">Cancelar</button>
+        <button onclick="salvarAddPonto()" class="btn btn-primary" style="flex:1;" id="addPontoSaveBtn">Salvar Ponto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDkWhhnzPuC5U9glzQpqIlfAFYOFH8fvVQ",
+  authDomain: "sistema-ponto-269c5.firebaseapp.com",
+  projectId: "sistema-ponto-269c5",
+  storageBucket: "sistema-ponto-269c5.firebasestorage.app",
+  messagingSenderId: "487317949279",
+  appId: "1:487317949279:web:d445b0b7b46cffa59ac4ea",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Second auth instance for creating users without signing in
+import { initializeApp as initApp2 } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+import { getAuth as getAuth2 } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+const app2 = initApp2(firebaseConfig, 'secondary');
+const auth2 = getAuth2(app2);
+
+let allFuncionarios = [];
+let allRegistros = [];
+let editingFuncUid = null;
+let editingRegId = null;
+
+// ── Utils ──────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  clearTimeout(t._timer); t._timer = setTimeout(()=>t.classList.remove('show'),3500);
+}
+function hoje() { return new Date().toISOString().slice(0,10); }
+function mesAtual() { return hoje().slice(0,7); }
+function formatData(d) { const[y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
+function tipoLabel(t) { return {normal:'Normal',trabalho_direto:'Direto',falta:'Falta',atestado:'Atestado',folga:'Folga'}[t]||t; }
+function tipoBadge(t) {
+  const cls={normal:'badge-success',trabalho_direto:'badge-purple',falta:'badge-danger',atestado:'badge-warning',folga:'badge-info'};
+  return `<span class="badge ${cls[t]||'badge-gray'}">${tipoLabel(t)}</span>`;
+}
+function calcularHoras(reg, carga) {
+  const toMin = t => { if(!t)return 0; const[h,m]=t.split(':').map(Number); return h*60+m; };
+  let total=0;
+  if(reg.tipo==='trabalho_direto'&&reg.entrada&&reg.saida){ total=toMin(reg.saida)-toMin(reg.entrada); }
+  else if(reg.tipo==='normal'&&reg.entrada&&reg.saida){ const trab=toMin(reg.saida)-toMin(reg.entrada); const alm=reg.saidaAlmoco&&reg.voltaAlmoco?toMin(reg.voltaAlmoco)-toMin(reg.saidaAlmoco):0; total=trab-alm; }
+  else if(['falta','atestado','folga'].includes(reg.tipo)){ return{totalHoras:0,bancoHoras:-carga}; }
+  else return{totalHoras:0,bancoHoras:0};
+  const h=parseFloat((total/60).toFixed(2));
+  return{totalHoras:h,bancoHoras:parseFloat((h-carga).toFixed(2))};
+}
+function formatHoras(v) {
+  const sign=v<0?'-':''; const abs=Math.abs(v);
+  const h=Math.floor(abs); const m=Math.round((abs-h)*60);
+  return `${sign}${h}h${String(m).padStart(2,'0')}`;
+}
+
+// ── Auth guard ─────────────────────────────────────────────────
+onAuthStateChanged(auth, async user => {
+  if(!user){window.location.href='login.html';return;}
+  const snap=await getDoc(doc(db,'users',user.uid));
+  if(!snap.exists()||snap.data().tipo!=='admin'){
+    if(snap.exists()&&snap.data().tipo==='funcionario'){window.location.href='funcionario.html';return;}
+    await signOut(auth); window.location.href='login.html'; return;
+  }
+  const p=snap.data();
+  const ini=p.nome.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('adminAvatar').textContent=ini;
+  document.getElementById('adminName').textContent=p.nome;
+
+  const ym=mesAtual();
+  document.getElementById('dashMonth').value=ym;
+  document.getElementById('regMonth').value=ym;
+  document.getElementById('pdfMonth').value=ym;
+  document.getElementById('topbarDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
+
+  await loadFuncionarios();
+  await loadDashboard();
+  await loadRegistros();
+});
+
+// ── Funcionários ───────────────────────────────────────────────
+async function loadFuncionarios() {
+  const snap=await getDocs(collection(db,'users'));
+  allFuncionarios=snap.docs.map(d=>d.data()).filter(u=>u.tipo==='funcionario').sort((a,b)=>a.nome.localeCompare(b.nome));
+  renderFuncTable();
+  populateFuncSelects();
+}
+
+function populateFuncSelects() {
+  ['regFuncSelect','pdfFuncSelect'].forEach(id=>{
+    const el=document.getElementById(id);
+    const first=el.children[0].outerHTML;
+    el.innerHTML=first+allFuncionarios.map(f=>`<option value="${f.uid}">${f.nome}</option>`).join('');
+  });
+}
+
+function renderFuncTable() {
+  const tb=document.getElementById('funcBody');
+  if(!allFuncionarios.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:30px;color:hsl(215,16%,52%);">Nenhum funcionário cadastrado.</td></tr>';return;}
+  tb.innerHTML=allFuncionarios.map(f=>`
+    <tr>
+      <td><div style="font-weight:600;">${f.nome}</div></td>
+      <td style="color:hsl(215,16%,52%);">${f.email}</td>
+      <td>${f.cargaHorariaDiaria||8}h/dia</td>
+      <td><span class="badge ${f.ativo?'badge-success':'badge-danger'}">${f.ativo?'Ativo':'Inativo'}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="editFuncionario('${f.uid}')">✏️ Editar</button>
+        <button class="btn ${f.ativo?'btn-danger':'btn-primary'} btn-sm" onclick="toggleAtivo('${f.uid}',${f.ativo})">${f.ativo?'🚫 Desativar':'✅ Ativar'}</button>
+      </td>
+    </tr>`).join('');
+}
+
+window.openFuncModal=function(){
+  editingFuncUid=null;
+  document.getElementById('funcModalTitle').textContent='Novo Funcionário';
+  document.getElementById('fnome').value='';
+  document.getElementById('femail').value='';
+  document.getElementById('fsenha').value='';
+  document.getElementById('fcarga').value=8;
+  document.getElementById('fcargo').value='';
+  document.getElementById('fcpf').value='';
+  document.getElementById('fctps').value='';
+  document.getElementById('fadmissao').value='';
+  document.getElementById('fhorario').value='';
+  document.getElementById('frepouso').value='DOM';
+  document.getElementById('fsalario').value='';
+  document.getElementById('fempresaNome').value='';
+  document.getElementById('fempresaCnpj').value='';
+  document.getElementById('fempresaCnae').value='';
+  document.getElementById('fempresaEndereco').value='';
+  document.getElementById('fempresaBairro').value='';
+  document.getElementById('fempresaCidade').value='';
+  document.getElementById('fempresaEstado').value='';
+  document.getElementById('fativo').checked=true;
+  document.getElementById('fsenhaGroup').style.display='block';
+  document.getElementById('funcModal').classList.add('open');
+};
+
+window.editFuncionario=function(uid){
+  editingFuncUid=uid;
+  const f=allFuncionarios.find(x=>x.uid===uid);
+  if(!f)return;
+  document.getElementById('funcModalTitle').textContent='Editar Funcionário';
+  document.getElementById('fnome').value=f.nome||'';
+  document.getElementById('femail').value=f.email||'';
+  document.getElementById('fsenha').value='';
+  document.getElementById('fcarga').value=f.cargaHorariaDiaria||8;
+  document.getElementById('fcargo').value=f.cargo||'';
+  document.getElementById('fcpf').value=f.cpf||'';
+  document.getElementById('fctps').value=f.ctps||'';
+  document.getElementById('fadmissao').value=f.dataAdmissao||'';
+  document.getElementById('fhorario').value=f.horario||'';
+  document.getElementById('frepouso').value=f.repouso||'DOM';
+  document.getElementById('fsalario').value=f.salario||'';
+  document.getElementById('fempresaNome').value=f.empresaNome||'';
+  document.getElementById('fempresaCnpj').value=f.empresaCnpj||'';
+  document.getElementById('fempresaCnae').value=f.empresaCnae||'';
+  document.getElementById('fempresaEndereco').value=f.empresaEndereco||'';
+  document.getElementById('fempresaBairro').value=f.empresaBairro||'';
+  document.getElementById('fempresaCidade').value=f.empresaCidade||'';
+  document.getElementById('fempresaEstado').value=f.empresaEstado||'';
+  document.getElementById('fativo').checked=!!f.ativo;
+  document.getElementById('fsenhaGroup').style.display='none';
+  document.getElementById('funcModal').classList.add('open');
+};
+
+window.closeFuncModal=function(){document.getElementById('funcModal').classList.remove('open');};
+
+window.salvarFuncionario=async function(){
+  const nome=document.getElementById('fnome').value.trim();
+  const email=document.getElementById('femail').value.trim();
+  const senha=document.getElementById('fsenha').value;
+  const carga=parseInt(document.getElementById('fcarga').value)||8;
+  const cargo=document.getElementById('fcargo').value.trim();
+  const cpf=document.getElementById('fcpf').value.trim();
+  const ctps=document.getElementById('fctps').value.trim();
+  const dataAdmissao=document.getElementById('fadmissao').value;
+  const horario=document.getElementById('fhorario').value.trim();
+  const repouso=document.getElementById('frepouso').value.trim();
+  const salario=parseFloat(document.getElementById('fsalario').value)||null;
+  const empresaNome=document.getElementById('fempresaNome').value.trim();
+  const empresaCnpj=document.getElementById('fempresaCnpj').value.trim();
+  const empresaCnae=document.getElementById('fempresaCnae').value.trim();
+  const empresaEndereco=document.getElementById('fempresaEndereco').value.trim();
+  const empresaBairro=document.getElementById('fempresaBairro').value.trim();
+  const empresaCidade=document.getElementById('fempresaCidade').value.trim();
+  const empresaEstado=document.getElementById('fempresaEstado').value.trim();
+  const ativo=document.getElementById('fativo').checked;
+  const btn=document.getElementById('funcSaveBtn');
+
+  if(!nome||!email){showToast('Preencha nome e email.','warning');return;}
+  if(!editingFuncUid&&senha.length<6){showToast('Senha deve ter pelo menos 6 caracteres.','warning');return;}
+
+  const extraFields={cargo,cpf,ctps,dataAdmissao,horario,repouso,salario,empresaNome,empresaCnpj,empresaCnae,empresaEndereco,empresaBairro,empresaCidade,empresaEstado,ativo};
+
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
+  try {
+    if(editingFuncUid){
+      await updateDoc(doc(db,'users',editingFuncUid),{nome,cargaHorariaDiaria:carga,...extraFields});
+      showToast('Funcionário atualizado!','success');
+    } else {
+      const cred=await createUserWithEmailAndPassword(auth2,email,senha);
+      const uid=cred.user.uid;
+      await setDoc(doc(db,'users',uid),{uid,nome,email,tipo:'funcionario',cargaHorariaDiaria:carga,...extraFields});
+      showToast('Funcionário criado com sucesso!','success');
+    }
+    closeFuncModal();
+    await loadFuncionarios();
+  } catch(err){
+    console.error(err);
+    const msgs={'auth/email-already-in-use':'Este email já está em uso.'};
+    showToast(msgs[err.code]||'Erro ao salvar.','error');
+  }
+  btn.disabled=false; btn.textContent='Salvar';
+};
+
+window.toggleAtivo=async function(uid,atual){
+  await updateDoc(doc(db,'users',uid),{ativo:!atual});
+  showToast(atual?'Usuário desativado.':'Usuário ativado.',atual?'warning':'success');
+  await loadFuncionarios();
+};
+
+// ── Registros ──────────────────────────────────────────────────
+window.loadRegistros=async function(){
+  const mes=document.getElementById('regMonth').value;
+  const funcUid=document.getElementById('regFuncSelect').value;
+  const snap=await getDocs(collection(db,'registros'));
+  allRegistros=snap.docs.map(d=>d.data())
+    .filter(r=>r.data.startsWith(mes)&&(funcUid?r.userId===funcUid:true))
+    .sort((a,b)=>a.data.localeCompare(b.data));
+  renderRegTable();
+};
+
+function renderRegTable(){
+  const tb=document.getElementById('regBody');
+  if(!allRegistros.length){tb.innerHTML='<tr><td colspan="10" style="text-align:center;padding:30px;color:hsl(215,16%,52%);">Nenhum registro encontrado.</td></tr>';return;}
+  tb.innerHTML=allRegistros.map(r=>{
+    const func=allFuncionarios.find(f=>f.uid===r.userId);
+    const carga=(func?.cargaHorariaDiaria)||8;
+    const {totalHoras}=calcularHoras(r,carga);
+    return `<tr>
+      <td style="font-weight:600;">${r.nomeFuncionario}</td>
+      <td>${formatData(r.data)}</td>
+      <td>${r.entrada||'--'}</td>
+      <td>${r.saidaAlmoco||'--'}</td>
+      <td>${r.voltaAlmoco||'--'}</td>
+      <td>${r.saida||'--'}</td>
+      <td style="font-weight:700;color:hsl(158,64%,35%);">${r.saida?formatHoras(totalHoras):'--'}</td>
+      <td>${tipoBadge(r.tipo)}</td>
+      <td><span class="badge ${r.aprovado?'badge-success':'badge-gray'}">${r.aprovado?'✅ Sim':'⏳ Não'}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-secondary btn-sm" onclick="editRegistro('${r.id||r.userId+'_'+r.data}')">✏️</button>
+        <button class="btn ${r.aprovado?'btn-secondary':'btn-primary'} btn-sm" onclick="toggleAprovado('${r.id||r.userId+'_'+r.data}',${r.aprovado})">${r.aprovado?'Reprovar':'Aprovar'}</button>
+        <button class="btn btn-danger btn-sm" onclick="deletarRegistro('${r.id||r.userId+'_'+r.data}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+window.editRegistro=function(id){
+  const r=allRegistros.find(x=>(x.id||x.userId+'_'+x.data)===id);
+  if(!r)return;
+  editingRegId=id;
+  document.getElementById('regEditId').value=id;
+  document.getElementById('rEntrada').value=r.entrada||'';
+  document.getElementById('rSaidaAlmoco').value=r.saidaAlmoco||'';
+  document.getElementById('rVoltaAlmoco').value=r.voltaAlmoco||'';
+  document.getElementById('rSaida').value=r.saida||'';
+  document.getElementById('rTipo').value=r.tipo||'normal';
+  document.getElementById('rAprovado').checked=!!r.aprovado;
+  document.getElementById('regModal').classList.add('open');
+};
+
+window.closeRegModal=function(){document.getElementById('regModal').classList.remove('open');};
+
+window.salvarRegistro=async function(){
+  const id=document.getElementById('regEditId').value;
+  const r=allRegistros.find(x=>(x.id||x.userId+'_'+x.data)===id);
+  if(!r)return;
+  const func=allFuncionarios.find(f=>f.uid===r.userId);
+  const carga=func?.cargaHorariaDiaria||8;
+
+  const updated={
+    ...r,
+    entrada:document.getElementById('rEntrada').value||null,
+    saidaAlmoco:document.getElementById('rSaidaAlmoco').value||null,
+    voltaAlmoco:document.getElementById('rVoltaAlmoco').value||null,
+    saida:document.getElementById('rSaida').value||null,
+    tipo:document.getElementById('rTipo').value,
+    aprovado:document.getElementById('rAprovado').checked,
+  };
+  const {totalHoras,bancoHoras}=calcularHoras(updated,carga);
+  updated.totalHoras=totalHoras; updated.bancoHoras=bancoHoras;
+
+  try{
+    await setDoc(doc(db,'registros',id),updated);
+    showToast('Registro atualizado!','success');
+    closeRegModal();
+    await loadRegistros();
+  }catch(err){console.error(err);showToast('Erro ao salvar.','error');}
+};
+
+window.toggleAprovado=async function(id,atual){
+  await updateDoc(doc(db,'registros',id),{aprovado:!atual});
+  showToast(!atual?'Registro aprovado!':'Registro reprovado.',!atual?'success':'warning');
+  await loadRegistros();
+};
+
+window.deletarRegistro=async function(id){
+  if(!confirm('Excluir este registro permanentemente?'))return;
+  await deleteDoc(doc(db,'registros',id));
+  showToast('Registro excluído.','warning');
+  await loadRegistros();
+};
+
+// ── CSV Export ─────────────────────────────────────────────────
+window.exportCSV=function(){
+  if(!allRegistros.length){showToast('Nenhum dado para exportar.','warning');return;}
+  const header=['Nome','Data','Entrada','S.Almoço','V.Almoço','Saída','Total','Tipo','Aprovado'];
+  const rows=allRegistros.map(r=>[
+    r.nomeFuncionario,formatData(r.data),r.entrada||'',r.saidaAlmoco||'',r.voltaAlmoco||'',r.saida||'',
+    r.totalHoras!==undefined?formatHoras(r.totalHoras):'',tipoLabel(r.tipo),r.aprovado?'Sim':'Não',
+  ]);
+  const csv=[header,...rows].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download=`registros_${document.getElementById('regMonth').value}.csv`;
+  a.click();
+  showToast('CSV exportado!','success');
+};
+
+// ── Dashboard ──────────────────────────────────────────────────
+window.loadDashboard=async function(){
+  const mes=document.getElementById('dashMonth').value;
+  const snap=await getDocs(collection(db,'registros'));
+  const regs=snap.docs.map(d=>d.data()).filter(r=>r.data.startsWith(mes));
+
+  let totalH=0,faltas=0,extras=0;
+  regs.forEach(r=>{totalH+=r.totalHoras||0;if(r.tipo==='falta')faltas++;if(r.bancoHoras>0)extras+=r.bancoHoras;});
+
+  const el=document.getElementById('dashStats');
+  const stat=(icon,label,val,color='hsl(220,30%,10%)')=>
+    `<div class="stat-card"><div class="stat-lbl">${label}</div><div class="stat-val" style="color:${color};">${val}</div><div class="stat-sub">${icon}</div></div>`;
+  el.innerHTML=
+    stat('👥','Funcionários Ativos',allFuncionarios.filter(f=>f.ativo).length)+
+    stat('⏱️','Total de Horas',formatHoras(totalH),'hsl(158,64%,35%)')+
+    stat('❌','Faltas no Mês',faltas,'hsl(0,72%,42%)')+
+    stat('⚡','Horas Extras',formatHoras(extras),'hsl(199,89%,38%)');
+
+  // Summary table
+  const funcMap={};
+  allFuncionarios.forEach(f=>{funcMap[f.uid]={nome:f.nome,carga:f.cargaHorariaDiaria||8,totalH:0,banco:0,faltas:0};});
+  regs.forEach(r=>{
+    if(funcMap[r.userId]){
+      funcMap[r.userId].totalH+=r.totalHoras||0;
+      funcMap[r.userId].banco+=r.bancoHoras||0;
+      if(r.tipo==='falta')funcMap[r.userId].faltas++;
+    }
+  });
+
+  const rows=Object.values(funcMap).sort((a,b)=>a.nome.localeCompare(b.nome));
+  if(!rows.length){document.getElementById('dashTable').innerHTML='<div style="text-align:center;padding:30px;color:hsl(215,16%,52%);">Nenhum dado neste mês.</div>';return;}
+
+  document.getElementById('dashTable').innerHTML=`
+    <table>
+      <thead><tr><th>Funcionário</th><th>Total Horas</th><th>Banco Horas</th><th>Faltas</th></tr></thead>
+      <tbody>${rows.map(f=>`<tr>
+        <td style="font-weight:600;">${f.nome}</td>
+        <td style="color:hsl(158,64%,35%);font-weight:700;">${formatHoras(f.totalH)}</td>
+        <td style="font-weight:700;color:${f.banco>=0?'hsl(142,72%,34%)':'hsl(0,72%,42%)'};">${formatHoras(f.banco)}</td>
+        <td>${f.faltas?`<span class="badge badge-danger">${f.faltas}</span>`:'<span class="badge badge-success">0</span>'}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+};
+
+// ── PDF — Planilha de Horários oficial ────────────────────────
+const DIAS_SEMANA=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function getDiaSemana(d){const[y,m,dd]=d.split('-').map(Number);return DIAS_SEMANA[new Date(y,m-1,dd).getDay()];}
+function getDaysInMonth(mes){const[y,m]=mes.split('-').map(Number);const days=[];const n=new Date(y,m,0).getDate();for(let d=1;d<=n;d++)days.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`);return days;}
+
+window.gerarPDF=async function(){
+  const uid=document.getElementById('pdfFuncSelect').value;
+  const mes=document.getElementById('pdfMonth').value;
+  if(!uid){showToast('Selecione um funcionário.','warning');return;}
+  if(!mes){showToast('Selecione o mês.','warning');return;}
+
+  const func=allFuncionarios.find(f=>f.uid===uid);
+  if(!func){showToast('Funcionário não encontrado.','error');return;}
+
+  const snap=await getDocs(collection(db,'registros'));
+  const regs=snap.docs.map(d=>d.data()).filter(r=>r.userId===uid&&r.data.startsWith(mes)).sort((a,b)=>a.data.localeCompare(b.data));
+
+  const regMap={};
+  regs.forEach(r=>{regMap[r.data]=r;});
+
+  const allDays=getDaysInMonth(mes);
+  const[ano,m]=mes.split('-');
+  const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+  const{jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=pdf.internal.pageSize.getWidth();
+  const H=pdf.internal.pageSize.getHeight();
+  const mg=10;
+  const innerW=W-mg*2;
+  let y=mg;
+
+  // Company header
+  pdf.setFontSize(9);pdf.setFont('helvetica','bold');pdf.setTextColor(0,0,0);
+  if(func.empresaNome){pdf.text(func.empresaNome.toUpperCase(),W/2,y+4,{align:'center'});y+=5;}
+  if(func.empresaCnpj){pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.text(`CNPJ: ${func.empresaCnpj}`,W/2,y+4,{align:'center'});y+=5;}
+
+  y+=2;
+  pdf.setFont('helvetica','bold');pdf.setFontSize(10);
+  pdf.text('Planilha de Horários por Trabalhador',W/2,y+4,{align:'center'});
+  y+=8;
+
+  // Company info
+  pdf.setFontSize(7);pdf.setFont('helvetica','normal');
+  const lx=mg+2;
+  if(func.empresaEndereco)pdf.text(`Endereço: ${func.empresaEndereco}`,lx,y);
+  if(func.empresaBairro)pdf.text(`Bairro: ${func.empresaBairro}`,lx,y+4);
+  if(func.empresaCidade)pdf.text(`Cidade: ${func.empresaCidade}`,lx+60,y+4);
+  if(func.empresaEstado)pdf.text(`Estado: ${func.empresaEstado}`,W-mg-30,y+4);
+  if(func.empresaCnpj)pdf.text(`CNPJ: ${func.empresaCnpj}`,lx,y+8);
+  if(func.empresaCnae)pdf.text(`CNAE: ${func.empresaCnae}`,lx+60,y+8);
+  y+=14;
+
+  // Employee info
+  pdf.setFontSize(8);pdf.setFont('helvetica','bold');
+  pdf.text(func.nome.toUpperCase(),lx,y+4);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(7);
+  if(func.horario)pdf.text(`Horário: ${func.horario}`,lx,y+8);
+  pdf.text(`Cargo: ${func.cargo||'—'}`,lx,y+12);
+  pdf.text(`Repouso: ${func.repouso||'DOM'}`,lx,y+16);
+  const rx=W/2+10;
+  pdf.text('Tipo: Funcionário',rx,y+4);
+  pdf.text(`CPF: ${func.cpf||'—'}`,rx,y+8);
+  if(func.dataAdmissao)pdf.text(`Admissão: ${formatData(func.dataAdmissao)}`,rx,y+12);
+  if(func.ctps)pdf.text(`CTPS: ${func.ctps}`,rx,y+16);
+  y+=22;
+
+  // Table rows
+  const tipoLbl={normal:'',trabalho_direto:'',falta:'FALTA',atestado:'ATESTADO',folga:'FOLGA'};
+  const rows = allDays.map(dateStr => {
+  const [,,dd] = dateStr.split('-');
+  const ds = getDiaSemana(dateStr);
+  const label = `${dd} - ${ds}`;
+  const r = regMap[dateStr];
+
+  if (!r) {
+    return [label,'---','---','---','---','________________'];
+  }
+
+  const tipoLbl = {
+    normal:'',
+    trabalho_direto:'',
+    falta:'FALTA',
+    atestado:'ATESTADO',
+    folga:'FOLGA'
+  };
+
+  const esp = tipoLbl[r.tipo];
+
+  if (esp) {
+    return [label,esp,esp,esp,esp,'________________'];
+  }
+
+  return [
+    label,
+    r.entrada || '---',
+    r.saidaAlmoco || '---',
+    r.voltaAlmoco || '---',
+    r.saida || '---',
+    '________________'
+  ];
+});
+
+  pdf.autoTable({
+    startY:y,
+    head:[['Data','Entrada','Ini. Inter','Fim Inter.','Saída','Rubrica']],
+    body:rows,
+    theme:'plain',
+    headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold',fontSize:7,cellPadding:1.5,halign:'center'},
+    bodyStyles:{fontSize:7,cellPadding:1.2,textColor:[0,0,0],halign:'center'},
+    columnStyles:{0:{halign:'left',fontStyle:'bold',cellWidth:24},5:{cellWidth:30}},
+    margin:{left:mg,right:mg},
+  });
+
+  let fy=pdf.lastAutoTable.finalY+5;
+  if(fy>H-60){pdf.addPage();fy=mg;}
+
+  // Observations
+  pdf.setFontSize(8);pdf.setFont('helvetica','normal');
+  pdf.text('Observações:',mg,fy+4);
+  fy+=20;
+
+  pdf.setFontSize(7);
+  pdf.text('Reconhecemos a exatidão destas anotações',mg,fy+4);
+  fy+=10;
+
+  // Signatures
+  pdf.setDrawColor(0);pdf.setLineWidth(0.3);
+  const sw=70,slx=mg+10,srx=W-mg-sw-10;
+  pdf.line(slx,fy+12,slx+sw,fy+12);
+  pdf.line(srx,fy+12,srx+sw,fy+12);
+  pdf.setFontSize(8);
+  pdf.text('Ass. do Empregador',slx+sw/2,fy+18,{align:'center'});
+  pdf.text('Ass. do Empregado',srx+sw/2,fy+18,{align:'center'});
+
+  // Footer
+  const pages=pdf.internal.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    pdf.setPage(i);pdf.setFontSize(6);pdf.setTextColor(150,150,150);
+    pdf.text(`Ponto Digital — Gerado em ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}`,mg,H-5);
+    pdf.text(`Página ${i}/${pages}`,W-mg,H-5,{align:'right'});
+  }
+
+  pdf.save(`planilha_horarios_${func.nome.replace(/\s+/g,'_')}_${mes}.pdf`);
+  showToast('PDF gerado com sucesso!','success');
+};
+
+// ── Navigation ─────────────────────────────────────────────────
+window.showSection=function(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(`section-${id}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  btn.classList.add('active');
+  const titles={dashboard:'Dashboard',funcionarios:'Gestão de Funcionários',registros:'Registros de Ponto',relatorios:'Relatórios PDF'};
+  document.getElementById('topbarTitle').textContent=titles[id]||id;
+  closeSidebar();
+};
+
+window.openSidebar=function(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('show');};
+window.closeSidebar=function(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');};
+window.handleSignOut=async function(){await signOut(auth);window.location.href='login.html';};
+
+// ── Adicionar Ponto Manual ────────────────────────────────────
+window.openAddPontoModal=function(){
+  const sel=document.getElementById('apFuncSelect');
+  sel.innerHTML='<option value="">Selecione...</option>'+allFuncionarios.map(f=>`<option value="${f.uid}">${f.nome}</option>`).join('');
+  document.getElementById('apData').value=hoje();
+  document.getElementById('apTipo').value='normal';
+  document.getElementById('apEntrada').value='';
+  document.getElementById('apSaidaAlmoco').value='';
+  document.getElementById('apVoltaAlmoco').value='';
+  document.getElementById('apSaida').value='';
+  document.getElementById('apObservacao').value='';
+  toggleAddPontoFields();
+  document.getElementById('addPontoModal').classList.add('open');
+};
+window.closeAddPontoModal=function(){document.getElementById('addPontoModal').classList.remove('open');};
+
+window.toggleAddPontoFields=function(){
+  const tipo=document.getElementById('apTipo').value;
+  const show=['normal','trabalho_direto'].includes(tipo);
+  document.getElementById('apHorariosGroup').style.display=show?'grid':'none';
+};
+
+window.salvarAddPonto=async function(){
+  const uid=document.getElementById('apFuncSelect').value;
+  const data=document.getElementById('apData').value;
+  const tipo=document.getElementById('apTipo').value;
+  if(!uid){showToast('Selecione um funcionário.','warning');return;}
+  if(!data){showToast('Selecione a data.','warning');return;}
+
+  const func=allFuncionarios.find(f=>f.uid===uid);
+  if(!func){showToast('Funcionário não encontrado.','error');return;}
+  const carga=func.cargaHorariaDiaria||8;
+  const id=`${uid}_${data}`;
+
+  const registro={
+    id,
+    userId:uid,
+    nomeFuncionario:func.nome,
+    data,
+    tipo,
+    entrada:document.getElementById('apEntrada').value||null,
+    saidaAlmoco:document.getElementById('apSaidaAlmoco').value||null,
+    voltaAlmoco:document.getElementById('apVoltaAlmoco').value||null,
+    saida:document.getElementById('apSaida').value||null,
+    aprovado:true,
+    observacao:document.getElementById('apObservacao').value.trim()||null,
+  };
+
+  const{totalHoras,bancoHoras}=calcularHoras(registro,carga);
+  registro.totalHoras=totalHoras;
+  registro.bancoHoras=bancoHoras;
+
+  const btn=document.getElementById('addPontoSaveBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
+  try{
+    await setDoc(doc(db,'registros',id),registro);
+    showToast('Ponto adicionado com sucesso!','success');
+    closeAddPontoModal();
+    await loadRegistros();
+  }catch(err){console.error(err);showToast('Erro ao salvar ponto.','error');}
+  btn.disabled=false;btn.textContent='Salvar Ponto';
+};
+</script>
+</body>
+</html>

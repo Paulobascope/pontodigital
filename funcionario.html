@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funcionário — Ponto Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: hsl(220,25%,97%); color: hsl(220,30%,10%); margin: 0; }
+    .sidebar { background: linear-gradient(175deg, hsl(220,40%,12%), hsl(220,40%,16%)); width: 260px; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 100; display: flex; flex-direction: column; transition: transform .3s; }
+    .sidebar-logo { display: flex; align-items: center; gap: 12px; padding: 28px 24px 20px; border-bottom: 1px solid hsl(220,35%,20%); }
+    .sidebar-logo-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%)); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .sidebar-nav { padding: 16px 12px; flex: 1; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; color: hsl(215,20%,70%); cursor: pointer; transition: all .2s; text-decoration: none; margin-bottom: 4px; }
+    .nav-item:hover { background: hsl(220,35%,20%); color: hsl(215,20%,92%); }
+    .nav-item.active { background: hsl(220,35%,20%); color: hsl(215,20%,95%); }
+    .nav-item .icon { width: 20px; text-align: center; flex-shrink: 0; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid hsl(220,35%,20%); }
+    .user-info { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; cursor: pointer; transition: background .2s; }
+    .user-info:hover { background: hsl(220,35%,20%); }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    .main { margin-left: 260px; padding: 32px; min-height: 100vh; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px hsl(220,30%,10%,0.08), 0 1px 2px hsl(220,30%,10%,0.05); border: 1px solid hsl(215,20%,92%); }
+    .punch-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; padding: 20px 12px; font-weight: 600; font-size: 13px; cursor: pointer; transition: all .2s; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1); min-height: 90px; }
+    .punch-btn:not(:disabled):hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+    .punch-btn:not(:disabled):active { transform: scale(0.97); }
+    .punch-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; filter: none !important; }
+    .punch-btn .btn-icon { font-size: 28px; }
+    .btn-entrada { background: hsl(142,72%,42%); color: #fff; }
+    .btn-saida-almoco { background: hsl(38,92%,50%); color: #fff; }
+    .btn-volta-almoco { background: hsl(199,89%,48%); color: #fff; }
+    .btn-saida { background: hsl(0,72%,52%); color: #fff; }
+    .btn-direto { background: hsl(262,60%,55%); color: #fff; }
+    .btn-falta { background: hsl(0,0%,50%); color: #fff; }
+    .btn-atestado { background: hsl(262,40%,60%); color: #fff; }
+    .btn-folga { background: hsl(199,89%,48%); color: #fff; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: hsl(142,72%,42%,0.12); color: hsl(142,72%,34%); }
+    .badge-warning { background: hsl(38,92%,50%,0.12); color: hsl(38,70%,38%); }
+    .badge-danger { background: hsl(0,72%,52%,0.12); color: hsl(0,72%,42%); }
+    .badge-info { background: hsl(199,89%,48%,0.12); color: hsl(199,70%,38%); }
+    .badge-gray { background: hsl(0,0%,50%,0.12); color: hsl(0,0%,38%); }
+    .badge-purple { background: hsl(262,60%,55%,0.12); color: hsl(262,50%,45%); }
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; color: #fff; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all .35s ease; max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: hsl(142,72%,36%); }
+    .toast.error { background: hsl(0,72%,52%); }
+    .toast.warning { background: hsl(38,92%,50%); }
+    .toast.info { background: hsl(199,89%,48%); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+    .stat-card { background: #fff; border-radius: 14px; padding: 20px; border: 1px solid hsl(215,20%,92%); box-shadow: 0 1px 3px hsl(220,30%,10%,0.06); }
+    .history-row { display: grid; grid-template-columns: 90px 1fr 1fr 1fr 1fr 80px 80px; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid hsl(215,20%,94%); font-size: 13px; }
+    .history-row:last-child { border-bottom: none; }
+    .history-header { background: hsl(215,20%,97%); border-radius: 10px 10px 0 0; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: hsl(215,16%,52%); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .mobile-nav-toggle { display: none; }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 16px; }
+      .mobile-nav-toggle { display: flex; }
+      .history-row { grid-template-columns: 80px 1fr 1fr; }
+      .history-row .col-hide { display: none; }
+    }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 99; }
+    .overlay.show { display: block; }
+    .clock { font-size: 42px; font-weight: 800; letter-spacing: -.04em; color: hsl(220,30%,10%); }
+    .modal { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal.open { display: flex; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+    .modal-box { position: relative; background: #fff; border-radius: 20px; padding: 32px; max-width: 460px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,.2); }
+    @keyframes fadein { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+    .animate-in { animation: fadein .4s ease forwards; }
+    .select-field { width: 100%; padding: 10px 14px; border: 1px solid hsl(215,20%,88%); border-radius: 10px; font-size: 14px; color: hsl(220,30%,10%); outline: none; transition: border-color .2s; background: #fff; }
+    .select-field:focus { border-color: hsl(158,64%,40%); box-shadow: 0 0 0 3px hsl(158,64%,40%,0.12); }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">⏱️</div>
+    <div>
+      <div style="font-size:15px;font-weight:800;color:hsl(215,20%,92%);letter-spacing:-.02em;">Ponto Digital</div>
+      <div style="font-size:11px;color:hsl(215,20%,55%);">Área do Funcionário</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <a class="nav-item active" onclick="showSection('ponto')" href="#">
+      <span class="icon">⏱️</span> Bater Ponto
+    </a>
+    <a class="nav-item" onclick="showSection('historico')" href="#">
+      <span class="icon">📅</span> Histórico
+    </a>
+    <a class="nav-item" onclick="showSection('resumo')" href="#">
+      <span class="icon">📊</span> Resumo Mensal
+    </a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-info" id="userInfoBtn">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:hsl(215,20%,85%);" id="userName">Carregando...</div>
+        <div style="font-size:11px;color:hsl(215,20%,55%);">Funcionário</div>
+      </div>
+    </div>
+    <button onclick="handleSignOut()" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid hsl(220,35%,24%);background:transparent;color:hsl(215,20%,60%);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='hsl(220,35%,20%)';this.style.color='hsl(215,20%,85%)'" onmouseout="this.style.background='transparent';this.style.color='hsl(215,20%,60%)'">
+      🚪 Sair
+    </button>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button class="mobile-nav-toggle" onclick="openSidebar()" style="width:38px;height:38px;border-radius:10px;border:1px solid hsl(215,20%,88%);background:#fff;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">☰</button>
+      <div>
+        <div style="font-size:11px;color:hsl(215,16%,52%);font-weight:500;text-transform:uppercase;letter-spacing:.05em;" id="topbarDate">--</div>
+        <h1 style="font-size:20px;font-weight:800;margin:0;letter-spacing:-.02em;" id="topbarTitle">Bater Ponto</h1>
+      </div>
+    </div>
+    <div style="font-size:13px;color:hsl(215,16%,52%);font-weight:500;" id="topbarUser">--</div>
+  </div>
+
+  <!-- SECTION: Ponto -->
+  <div class="section active" id="section-ponto">
+    <!-- Clock card -->
+    <div class="card p-8 mb-6 text-center">
+      <div style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:hsl(215,16%,52%);margin-bottom:8px;" id="dateLabel">--</div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div style="margin-top:12px;" id="todayStatus">
+        <span class="badge badge-info">Carregando registro...</span>
+      </div>
+    </div>
+
+    <!-- Punch buttons -->
+    <div class="card p-6 mb-6">
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:hsl(215,16%,52%);margin-bottom:18px;">Registrar Ponto</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;" id="punchButtons">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Today summary -->
+    <div class="card p-6" id="todaySummaryCard" style="display:none;">
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:hsl(215,16%,52%);margin-bottom:16px;">📋 Resumo de Hoje</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;" id="todaySummary"></div>
+    </div>
+  </div>
+
+  <!-- SECTION: Histórico -->
+  <div class="section" id="section-historico">
+    <div class="card p-6">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div style="font-size:16px;font-weight:700;">Histórico de Ponto</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="month" id="filterMonth" class="select-field" style="width:auto;" />
+          <button onclick="loadHistory()" style="padding:9px 18px;border-radius:10px;background:hsl(158,64%,40%);color:#fff;border:none;font-weight:600;font-size:13px;cursor:pointer;">Filtrar</button>
+        </div>
+      </div>
+      <div id="historyTable" style="overflow-x:auto;">
+        <div style="text-align:center;padding:40px;color:hsl(215,16%,52%);">Carregando...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: Resumo -->
+  <div class="section" id="section-resumo">
+    <div class="card p-6">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div style="font-size:16px;font-weight:700;">Resumo Mensal</div>
+        <input type="month" id="resumoMonth" class="select-field" style="width:auto;" onchange="loadResumo()" />
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px;" id="resumoStats"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Confirm Modal -->
+<div class="modal" id="confirmModal">
+  <div class="modal-backdrop" onclick="closeModal()"></div>
+  <div class="modal-box animate-in">
+    <div style="font-size:32px;text-align:center;margin-bottom:12px;" id="modalIcon">❓</div>
+    <h3 style="font-size:18px;font-weight:800;text-align:center;margin-bottom:8px;" id="modalTitle">Confirmar</h3>
+    <p style="color:hsl(215,16%,52%);text-align:center;font-size:14px;margin-bottom:24px;" id="modalDesc">Tem certeza?</p>
+    <div style="display:flex;gap:12px;">
+      <button onclick="closeModal()" style="flex:1;padding:12px;border-radius:12px;border:1px solid hsl(215,20%,88%);background:#fff;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s;" onmouseover="this.style.background='hsl(215,20%,96%)'" onmouseout="this.style.background='#fff'">Cancelar</button>
+      <button id="modalConfirmBtn" style="flex:1;padding:12px;border-radius:12px;border:none;background:hsl(158,64%,40%);color:#fff;font-weight:700;font-size:14px;cursor:pointer;transition:filter .2s;" onmouseover="this.style.filter='brightness(1.1)'" onmouseout="this.style.filter='none'">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDkWhhnzPuC5U9glzQpqIlfAFYOFH8fvVQ",
+  authDomain: "sistema-ponto-269c5.firebaseapp.com",
+  projectId: "sistema-ponto-269c5",
+  storageBucket: "sistema-ponto-269c5.firebasestorage.app",
+  messagingSenderId: "487317949279",
+  appId: "1:487317949279:web:d445b0b7b46cffa59ac4ea",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let currentProfile = null;
+let todayRegistro = null;
+let pendingAction = null;
+
+// ── Utilities ─────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function hoje() { return new Date().toISOString().slice(0, 10); }
+function agora() { return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+function registroId(uid, data) { return `${uid}_${data}`; }
+
+function calcularHoras(reg, carga) {
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  let total = 0;
+  if (reg.tipo === 'trabalho_direto' && reg.entrada && reg.saida) {
+    total = toMin(reg.saida) - toMin(reg.entrada);
+  } else if (reg.tipo === 'normal' && reg.entrada && reg.saida) {
+    const trab = toMin(reg.saida) - toMin(reg.entrada);
+    const alm = reg.saidaAlmoco && reg.voltaAlmoco ? toMin(reg.voltaAlmoco) - toMin(reg.saidaAlmoco) : 0;
+    total = trab - alm;
+  } else if (['falta','atestado','folga'].includes(reg.tipo)) {
+    return { totalHoras: 0, bancoHoras: -carga };
+  } else { return { totalHoras: 0, bancoHoras: 0 }; }
+  const h = parseFloat((total / 60).toFixed(2));
+  return { totalHoras: h, bancoHoras: parseFloat((h - carga).toFixed(2)) };
+}
+
+function formatHoras(v) {
+  const sign = v < 0 ? '-' : '';
+  const abs = Math.abs(v);
+  const h = Math.floor(abs);
+  const m = Math.round((abs - h) * 60);
+  return `${sign}${h}h${String(m).padStart(2, '0')}`;
+}
+
+function formatData(d) { const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y}`; }
+
+function tipoLabel(t) {
+  const l = { normal: 'Normal', trabalho_direto: 'Direto', falta: 'Falta', atestado: 'Atestado', folga: 'Folga' };
+  return l[t] || t;
+}
+function tipoBadge(t) {
+  const cls = { normal: 'badge-success', trabalho_direto: 'badge-purple', falta: 'badge-danger', atestado: 'badge-warning', folga: 'badge-info' };
+  return `<span class="badge ${cls[t] || 'badge-gray'}">${tipoLabel(t)}</span>`;
+}
+
+// ── Clock ──────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('pt-BR');
+  const opts = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
+  const ds = now.toLocaleDateString('pt-BR', opts);
+  document.getElementById('dateLabel').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+  const d2 = now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+  document.getElementById('topbarDate').textContent = d2;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Auth guard ─────────────────────────────────────────────────
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.href = 'login.html'; return; }
+  const snap = await getDoc(doc(db, 'users', user.uid));
+  if (!snap.exists() || snap.data().tipo !== 'funcionario') {
+    if (snap.exists() && snap.data().tipo === 'admin') { window.location.href = 'admin.html'; return; }
+    await signOut(auth); window.location.href = 'login.html'; return;
+  }
+  currentUser = user;
+  currentProfile = snap.data();
+  if (!currentProfile.ativo) { showToast('Usuário desativado.','error'); await signOut(auth); setTimeout(()=>window.location.href='login.html',1500); return; }
+
+  const initials = currentProfile.nome.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('userAvatar').textContent = initials;
+  document.getElementById('userName').textContent = currentProfile.nome;
+  document.getElementById('topbarUser').textContent = currentProfile.nome;
+
+  // Set month filters to current month
+  const ym = hoje().slice(0,7);
+  document.getElementById('filterMonth').value = ym;
+  document.getElementById('resumoMonth').value = ym;
+
+  await loadTodayRegistro();
+  await loadHistory();
+  await loadResumo();
+});
+
+// ── Load today ─────────────────────────────────────────────────
+async function loadTodayRegistro() {
+  const id = registroId(currentUser.uid, hoje());
+  const snap = await getDoc(doc(db, 'registros', id));
+  todayRegistro = snap.exists() ? snap.data() : null;
+  renderPunchButtons();
+  renderTodaySummary();
+}
+
+// ── Punch Buttons ──────────────────────────────────────────────
+function renderPunchButtons() {
+  const reg = todayRegistro;
+  const el = document.getElementById('punchButtons');
+
+  const btnHtml = (id, icon, label, cls, disabled, hidden=false) =>
+    hidden ? '' :
+    `<button id="pbtn-${id}" class="punch-btn ${cls}" ${disabled?'disabled':''} onclick="confirmPunch('${id}')">
+      <span class="btn-icon">${icon}</span>${label}
+    </button>`;
+
+  let html = '';
+  const bloqueado = reg && ['falta','atestado','folga'].includes(reg.tipo);
+  const direto = reg?.tipo === 'trabalho_direto';
+
+  if (bloqueado) {
+    html += btnHtml('entrada','🟢','Entrada','btn-entrada',true);
+    html += btnHtml('saida_almoco','🍽️','Saída Almoço','btn-saida-almoco',true);
+    html += btnHtml('volta_almoco','🔁','Volta Almoço','btn-volta-almoco',true);
+    html += btnHtml('saida','🔴','Saída Final','btn-saida',true);
+    html += btnHtml('trabalho_direto','⚡','Trab. Direto','btn-direto',true);
+    html += btnHtml('falta','❌','Falta','btn-falta',true);
+    html += btnHtml('atestado','📄','Atestado','btn-atestado',true);
+    html += btnHtml('folga','🌴','Folga','btn-folga',true);
+    el.innerHTML = html;
+    document.getElementById('todayStatus').innerHTML = tipoBadge(reg.tipo);
+    return;
+  }
+
+  // Entry button
+  html += btnHtml('entrada','🟢','Entrada','btn-entrada', !!reg?.entrada);
+
+  // Lunch buttons — hidden if direto
+  if (!direto) {
+    html += btnHtml('saida_almoco','🍽️','Saída Almoço','btn-saida-almoco', !reg?.entrada || !!reg?.saidaAlmoco);
+    html += btnHtml('volta_almoco','🔁','Volta Almoço','btn-volta-almoco', !reg?.saidaAlmoco || !!reg?.voltaAlmoco);
+  }
+
+  // Saída Final
+  const saidaDisabled = !reg?.entrada || (!direto && !reg?.voltaAlmoco && !reg?.saidaAlmoco===false && !!reg?.saidaAlmoco && !reg?.voltaAlmoco) || !!reg?.saida || (direto ? false : !reg?.voltaAlmoco);
+  const saidaOk = direto ? (!!reg?.entrada && !reg?.saida) : (!!reg?.voltaAlmoco && !reg?.saida);
+  html += btnHtml('saida','🔴','Saída Final','btn-saida', !saidaOk);
+
+  // Trabalho Direto — only after entrada, not if almoco started, not done
+  if (!direto && !reg?.saidaAlmoco && !reg?.saida) {
+    html += btnHtml('trabalho_direto','⚡','Trab. Direto','btn-direto', !reg?.entrada);
+  }
+
+  // Ausências — only if no entrada today
+  if (!reg) {
+    html += btnHtml('falta','❌','Falta','btn-falta', false);
+    html += btnHtml('atestado','📄','Atestado','btn-atestado', false);
+    html += btnHtml('folga','🌴','Folga','btn-folga', false);
+  }
+
+  el.innerHTML = html;
+
+  // Status badge
+  if (!reg) {
+    document.getElementById('todayStatus').innerHTML = '<span class="badge badge-gray">Sem registro</span>';
+  } else if (reg.saida) {
+    document.getElementById('todayStatus').innerHTML = '<span class="badge badge-success">✅ Jornada concluída</span>';
+  } else if (reg.voltaAlmoco) {
+    document.getElementById('todayStatus').innerHTML = '<span class="badge badge-info">🔁 Após almoço</span>';
+  } else if (reg.saidaAlmoco) {
+    document.getElementById('todayStatus').innerHTML = '<span class="badge badge-warning">🍽️ Em almoço</span>';
+  } else if (reg.entrada) {
+    const extra = reg.tipo === 'trabalho_direto' ? ' (Direto)' : '';
+    document.getElementById('todayStatus').innerHTML = `<span class="badge badge-success">🟢 Em serviço${extra}</span>`;
+  }
+}
+
+// ── Confirm + Execute Punch ────────────────────────────────────
+const punchMeta = {
+  entrada:        { icon:'🟢', title:'Registrar Entrada',         desc:'Confirmar entrada às ', color:'hsl(142,72%,40%)' },
+  saida_almoco:   { icon:'🍽️', title:'Saída para Almoço',        desc:'Registrar saída para almoço às ', color:'hsl(38,92%,50%)' },
+  volta_almoco:   { icon:'🔁', title:'Volta do Almoço',           desc:'Registrar volta do almoço às ', color:'hsl(199,89%,48%)' },
+  saida:          { icon:'🔴', title:'Saída Final',               desc:'Registrar saída final às ', color:'hsl(0,72%,52%)' },
+  trabalho_direto:{ icon:'⚡', title:'Trabalho Direto',           desc:'Marcar como trabalho direto (sem almoço). Confirmar às ', color:'hsl(262,60%,55%)' },
+  falta:          { icon:'❌', title:'Registrar Falta',           desc:'Marcar falta para hoje. Confirmar?', color:'hsl(0,0%,50%)' },
+  atestado:       { icon:'📄', title:'Registrar Atestado',        desc:'Marcar atestado para hoje. Confirmar?', color:'hsl(262,40%,60%)' },
+  folga:          { icon:'🌴', title:'Registrar Folga',           desc:'Marcar folga para hoje. Confirmar?', color:'hsl(199,89%,48%)' },
+};
+
+window.confirmPunch = function(action) {
+  const m = punchMeta[action];
+  pendingAction = action;
+  document.getElementById('modalIcon').textContent = m.icon;
+  document.getElementById('modalTitle').textContent = m.title;
+  const needsTime = !['falta','atestado','folga'].includes(action);
+  document.getElementById('modalDesc').textContent = m.desc + (needsTime ? agora() + '?' : '');
+  document.getElementById('modalConfirmBtn').style.background = m.color;
+  document.getElementById('confirmModal').classList.add('open');
+};
+
+window.closeModal = function() {
+  document.getElementById('confirmModal').classList.remove('open');
+  pendingAction = null;
+};
+
+document.getElementById('modalConfirmBtn').addEventListener('click', async () => {
+  if (!pendingAction) return;
+  const action = pendingAction;
+  closeModal();
+  await executePunch(action);
+});
+
+async function executePunch(action) {
+  const h = hoje();
+  const a = agora();
+  const id = registroId(currentUser.uid, h);
+  const carga = currentProfile.cargaHorariaDiaria || 8;
+
+  try {
+    let reg = todayRegistro ? { ...todayRegistro } : {
+      userId: currentUser.uid,
+      nomeFuncionario: currentProfile.nome,
+      data: h,
+      tipo: 'normal',
+      aprovado: false,
+    };
+
+    switch (action) {
+      case 'entrada':        reg.entrada = a; reg.tipo = 'normal'; break;
+      case 'saida_almoco':   reg.saidaAlmoco = a; break;
+      case 'volta_almoco':   reg.voltaAlmoco = a; break;
+      case 'trabalho_direto': reg.tipo = 'trabalho_direto'; reg.saidaAlmoco = null; reg.voltaAlmoco = null; break;
+      case 'saida':
+        reg.saida = a;
+        const { totalHoras, bancoHoras } = calcularHoras(reg, carga);
+        reg.totalHoras = totalHoras;
+        reg.bancoHoras = bancoHoras;
+        break;
+      case 'falta':    reg.tipo = 'falta';    reg.totalHoras = 0; reg.bancoHoras = -carga; break;
+      case 'atestado': reg.tipo = 'atestado'; reg.totalHoras = 0; reg.bancoHoras = 0; break;
+      case 'folga':    reg.tipo = 'folga';    reg.totalHoras = 0; reg.bancoHoras = 0; break;
+    }
+
+    await setDoc(doc(db, 'registros', id), { ...reg, id });
+    todayRegistro = reg;
+    renderPunchButtons();
+    renderTodaySummary();
+    showToast(punchMeta[action].title + ' registrado!', 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('Erro ao registrar. Tente novamente.', 'error');
+  }
+}
+
+// ── Today Summary ──────────────────────────────────────────────
+function renderTodaySummary() {
+  const reg = todayRegistro;
+  const card = document.getElementById('todaySummaryCard');
+  const el = document.getElementById('todaySummary');
+  if (!reg) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+
+  const item = (label, value, color='hsl(220,30%,10%)') =>
+    `<div class="stat-card"><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:hsl(215,16%,52%);margin-bottom:6px;">${label}</div><div style="font-size:18px;font-weight:800;color:${color};">${value}</div></div>`;
+
+  let html = '';
+  html += item('Entrada', reg.entrada || '--');
+  if (reg.saidaAlmoco) html += item('Saída Almoço', reg.saidaAlmoco);
+  if (reg.voltaAlmoco) html += item('Volta Almoço', reg.voltaAlmoco);
+  html += item('Saída', reg.saida || '--');
+  if (reg.totalHoras !== undefined) {
+    html += item('Total', formatHoras(reg.totalHoras), 'hsl(158,64%,35%)');
+    const bc = reg.bancoHoras;
+    html += item('Banco', formatHoras(bc), bc >= 0 ? 'hsl(142,72%,34%)' : 'hsl(0,72%,42%)');
+  }
+  el.innerHTML = html;
+}
+
+// ── History ────────────────────────────────────────────────────
+window.loadHistory = async function() {
+  const mes = document.getElementById('filterMonth').value;
+  const el = document.getElementById('historyTable');
+  el.innerHTML = '<div style="text-align:center;padding:40px;color:hsl(215,16%,52%);">Carregando...</div>';
+
+  const col = collection(db, 'registros');
+  const q = query(col, where('userId','==',currentUser.uid), orderBy('data','desc'));
+  const snap = await getDocs(q);
+  let rows = snap.docs.map(d=>d.data()).filter(r=>r.data.startsWith(mes));
+
+  if (!rows.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:hsl(215,16%,52%);">Nenhum registro neste mês.</div>'; return; }
+
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <thead><tr style="background:hsl(215,20%,97%);">
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);">Data</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);">Entrada</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);display:table-cell;" class="col-hide">S.Almoço</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);display:table-cell;" class="col-hide">V.Almoço</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);">Saída</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);">Total</th>
+      <th style="padding:11px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:hsl(215,16%,52%);">Tipo</th>
+    </tr></thead>
+    <tbody>`;
+
+  rows.forEach(r => {
+    const banco = r.bancoHoras;
+    html += `<tr style="border-bottom:1px solid hsl(215,20%,95%);transition:background .15s;" onmouseover="this.style.background='hsl(215,20%,98%)'" onmouseout="this.style.background=''">
+      <td style="padding:11px 14px;font-weight:600;">${formatData(r.data)}</td>
+      <td style="padding:11px 14px;">${r.entrada||'--'}</td>
+      <td style="padding:11px 14px;" class="col-hide">${r.saidaAlmoco||'--'}</td>
+      <td style="padding:11px 14px;" class="col-hide">${r.voltaAlmoco||'--'}</td>
+      <td style="padding:11px 14px;">${r.saida||'--'}</td>
+      <td style="padding:11px 14px;font-weight:700;color:hsl(158,64%,35%);">${r.totalHoras!==undefined?formatHoras(r.totalHoras):'--'}</td>
+      <td style="padding:11px 14px;">${tipoBadge(r.tipo)}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  el.innerHTML = html;
+};
+
+// ── Resumo Mensal ──────────────────────────────────────────────
+window.loadResumo = async function() {
+  const mes = document.getElementById('resumoMonth').value;
+  const el = document.getElementById('resumoStats');
+  const carga = currentProfile.cargaHorariaDiaria || 8;
+
+  const col = collection(db, 'registros');
+  const q = query(col, where('userId','==',currentUser.uid), orderBy('data','desc'));
+  const snap = await getDocs(q);
+  const rows = snap.docs.map(d=>d.data()).filter(r=>r.data.startsWith(mes));
+
+  let totalH=0, extras=0, banco=0, faltas=0, atestados=0, folgas=0, normais=0;
+  rows.forEach(r => {
+    totalH += r.totalHoras||0;
+    banco += r.bancoHoras||0;
+    if (r.bancoHoras>0) extras += r.bancoHoras;
+    if (r.tipo==='falta') faltas++;
+    else if (r.tipo==='atestado') atestados++;
+    else if (r.tipo==='folga') folgas++;
+    else normais++;
+  });
+
+  const stat = (label,val,color='hsl(220,30%,10%)',sub='') =>
+    `<div class="stat-card"><div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:hsl(215,16%,52%);margin-bottom:6px;">${label}</div><div style="font-size:22px;font-weight:800;color:${color};margin-bottom:2px;">${val}</div>${sub?`<div style="font-size:11px;color:hsl(215,16%,52%);">${sub}</div>`:''}</div>`;
+
+  el.innerHTML =
+    stat('Total de Horas', formatHoras(totalH), 'hsl(158,64%,35%)') +
+    stat('Horas Extras', formatHoras(extras), 'hsl(199,89%,38%)') +
+    stat('Banco de Horas', formatHoras(banco), banco>=0?'hsl(142,72%,34%)':'hsl(0,72%,42%)') +
+    stat('Dias Normais', normais, 'hsl(220,30%,10%)') +
+    stat('Faltas', faltas, 'hsl(0,72%,42%)') +
+    stat('Atestados', atestados, 'hsl(262,40%,50%)') +
+    stat('Folgas', folgas, 'hsl(199,89%,38%)');
+};
+
+// ── Sidebar & Nav ──────────────────────────────────────────────
+window.showSection = function(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(`section-${id}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  event.target.closest('.nav-item').classList.add('active');
+  const titles = { ponto:'Bater Ponto', historico:'Histórico de Ponto', resumo:'Resumo Mensal' };
+  document.getElementById('topbarTitle').textContent = titles[id]||id;
+  closeSidebar();
+};
+
+window.openSidebar = function() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+};
+window.closeSidebar = function() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+};
+
+window.handleSignOut = async function() {
+  await signOut(auth);
+  window.location.href = 'login.html';
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Ponto Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: 'hsl(158,64%,40%)', light: 'hsl(158,64%,52%)', dark: 'hsl(158,64%,30%)' },
+            navy: { DEFAULT: 'hsl(220,40%,14%)', light: 'hsl(220,40%,18%)', dark: 'hsl(220,40%,10%)' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(135deg, hsl(220,40%,10%) 0%, hsl(220,40%,16%) 50%, hsl(158,64%,20%) 100%); min-height: 100vh; }
+    .glass-dark { background: rgba(20,28,48,0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
+    .btn-primary { background: linear-gradient(135deg, hsl(158,64%,38%), hsl(158,70%,48%)); color: #fff; font-weight: 600; border-radius: 12px; padding: 14px; width: 100%; border: none; cursor: pointer; font-size: 15px; transition: filter .2s, transform .1s; box-shadow: 0 4px 20px hsl(158,64%,40%,0.3); }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .input-field { width: 100%; padding: 13px 16px; background: hsl(220,35%,18%); border: 1px solid hsl(220,35%,26%); border-radius: 12px; color: hsl(215,20%,90%); font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s; box-sizing: border-box; }
+    .input-field::placeholder { color: hsl(215,16%,52%); }
+    .input-field:focus { border-color: hsl(158,64%,40%); box-shadow: 0 0 0 3px hsl(158,64%,40%,0.2); }
+    .label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: hsl(215,20%,72%); margin-bottom: 6px; }
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; color: #fff; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all .35s ease; max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: hsl(142,72%,36%); }
+    .toast.error { background: hsl(0,72%,52%); }
+    .toast.warning { background: hsl(38,92%,50%); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadein { animation: fadein .5s ease forwards; }
+    .dot { position: absolute; border-radius: 50%; background: hsl(158,64%,40%); }
+    @keyframes pulsedot { 0%,100%{opacity:.6;transform:scale(1);} 50%{opacity:.15;transform:scale(1.4);} }
+    .dot { animation: pulsedot 3s ease infinite; }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="flex items-stretch min-h-screen relative overflow-hidden">
+
+  <!-- Background dots -->
+  <div class="dot" style="width:6px;height:6px;top:38%;left:22%;animation-delay:0s;"></div>
+  <div class="dot" style="width:9px;height:9px;top:28%;right:30%;animation-delay:.8s;"></div>
+  <div class="dot" style="width:5px;height:5px;bottom:28%;left:55%;animation-delay:1.6s;"></div>
+  <div style="position:absolute;top:-160px;right:-160px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,hsl(158,64%,40%),transparent);opacity:.10;pointer-events:none;"></div>
+  <div style="position:absolute;bottom:-160px;left:-160px;width:310px;height:310px;border-radius:50%;background:radial-gradient(circle,hsl(158,64%,40%),transparent);opacity:.10;pointer-events:none;"></div>
+
+  <!-- Left panel -->
+  <div class="hidden lg:flex lg:w-1/2 flex-col justify-center px-16 relative z-10">
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-8">
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%));display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 20px hsl(158,64%,40%,0.35);">⏱️</div>
+        <div>
+          <div style="font-size:20px;font-weight:800;color:hsl(215,20%,92%);letter-spacing:-.02em;">Ponto Digital</div>
+          <div style="font-size:12px;color:hsl(215,20%,60%);">Sistema de Controle de Ponto</div>
+        </div>
+      </div>
+      <h1 style="font-size:38px;font-weight:800;color:hsl(215,20%,95%);line-height:1.2;letter-spacing:-.03em;margin-bottom:16px;">
+        Controle de ponto<br><span style="color:hsl(158,64%,50%);">inteligente</span> e eficiente
+      </h1>
+      <p style="color:hsl(215,20%,65%);font-size:17px;line-height:1.7;">
+        Gerencie horas trabalhadas, banco de horas e folhas de ponto com uma plataforma moderna e segura.
+      </p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="flex items-center gap-3">
+        <span style="font-size:18px;">✅</span>
+        <span style="color:hsl(215,20%,70%);font-size:14px;">Registro de ponto em tempo real</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span style="font-size:18px;">📊</span>
+        <span style="color:hsl(215,20%,70%);font-size:14px;">Relatórios e banco de horas automáticos</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span style="font-size:18px;">📄</span>
+        <span style="color:hsl(215,20%,70%);font-size:14px;">Geração de folha de ponto em PDF</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span style="font-size:18px;">🔒</span>
+        <span style="color:hsl(215,20%,70%);font-size:14px;">Segurança e controle de acesso</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center px-6 relative z-10">
+    <div class="w-full max-w-md animate-fadein">
+
+      <!-- Mobile logo -->
+      <div class="flex items-center justify-center gap-3 mb-8 lg:hidden">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,hsl(158,64%,38%),hsl(158,70%,48%));display:flex;align-items:center;justify-content:center;font-size:22px;">⏱️</div>
+        <div style="font-size:18px;font-weight:800;color:hsl(215,20%,92%);">Ponto Digital</div>
+      </div>
+
+      <div class="glass-dark rounded-2xl p-8 shadow-2xl">
+        <div class="mb-7">
+          <h2 style="font-size:24px;font-weight:800;color:hsl(215,20%,95%);margin-bottom:4px;letter-spacing:-.02em;">Bem-vindo de volta</h2>
+          <p style="color:hsl(215,20%,60%);font-size:14px;">Faça login para acessar o sistema</p>
+        </div>
+
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:20px;">
+          <div>
+            <label class="label">Email</label>
+            <input id="email" type="email" class="input-field" placeholder="seu@email.com" autocomplete="email" required />
+          </div>
+          <div>
+            <label class="label">Senha</label>
+            <input id="password" type="password" class="input-field" placeholder="••••••••" autocomplete="current-password" required />
+          </div>
+          <button type="submit" id="loginBtn" class="btn-primary">Entrar no Sistema</button>
+        </form>
+
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid hsl(220,35%,24%);">
+          <p style="font-size:12px;color:hsl(215,20%,45%);text-align:center;">Problemas para acessar? Entre em contato com o administrador.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDkWhhnzPuC5U9glzQpqIlfAFYOFH8fvVQ",
+      authDomain: "sistema-ponto-269c5.firebaseapp.com",
+      projectId: "sistema-ponto-269c5",
+      storageBucket: "sistema-ponto-269c5.firebasestorage.app",
+      messagingSenderId: "487317949279",
+      appId: "1:487317949279:web:d445b0b7b46cffa59ac4ea",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // ── Toast helper ──────────────────────────────────────
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast ${type} show`;
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // ── Redirect if already logged in ─────────────────────
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists()) {
+          const profile = snap.data();
+          window.location.href = profile.tipo === 'admin' ? 'admin.html' : 'funcionario.html';
+        }
+      }
+    });
+
+    // ── Login ─────────────────────────────────────────────
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('loginBtn');
+
+      if (!email || !password) { showToast('Preencha todos os campos.', 'warning'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Entrando...';
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const snap = await getDoc(doc(db, 'users', cred.user.uid));
+        if (!snap.exists()) throw new Error('Perfil não encontrado.');
+        const profile = snap.data();
+        if (!profile.ativo) { showToast('Usuário desativado. Contate o administrador.', 'error'); await auth.signOut(); btn.disabled = false; btn.textContent = 'Entrar no Sistema'; return; }
+        showToast('Login realizado com sucesso!', 'success');
+        setTimeout(() => {
+          window.location.href = profile.tipo === 'admin' ? 'admin.html' : 'funcionario.html';
+        }, 800);
+      } catch (err) {
+        console.error(err);
+        const msgs = { 'auth/invalid-credential': 'Email ou senha inválidos.', 'auth/wrong-password': 'Senha incorreta.', 'auth/user-not-found': 'Usuário não encontrado.', 'auth/too-many-requests': 'Muitas tentativas. Tente mais tarde.' };
+        showToast(msgs[err.code] || 'Erro ao fazer login. Tente novamente.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Sistema';
+      }
+    });
+  </script>
+</body>
+</html>
