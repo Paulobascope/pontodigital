@@ -441,11 +441,11 @@ function formatHoras(v) {
 
 // ── Auth guard ─────────────────────────────────────────────────
 onAuthStateChanged(auth, async user => {
-  if(!user){window.location.href='login.html';return;}
+  if(!user){window.location.href='index.html';return;}
   const snap=await getDoc(doc(db,'users',user.uid));
   if(!snap.exists()||snap.data().tipo!=='admin'){
     if(snap.exists()&&snap.data().tipo==='funcionario'){window.location.href='funcionario.html';return;}
-    await signOut(auth); window.location.href='login.html'; return;
+    await signOut(auth); window.location.href='index..html'; return;
   }
   const p=snap.data();
   const ini=p.nome.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
@@ -918,7 +918,7 @@ window.showSection=function(id,btn){
 
 window.openSidebar=function(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('show');};
 window.closeSidebar=function(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');};
-window.handleSignOut=async function(){await signOut(auth);window.location.href='login.html';};
+window.handleSignOut=async function(){await signOut(auth);window.location.href='index.html';};
 
 // ── Adicionar Ponto Manual ────────────────────────────────────
 window.openAddPontoModal=function(){
